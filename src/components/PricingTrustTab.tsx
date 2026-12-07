@@ -25,7 +25,7 @@ export const PricingTrustTab: React.FC<Props> = ({
           '텍스트·프롬프트·코드·로그 무제한 가명처리',
           'ChatGPT / Claude 답변 정확한 원클릭 복원',
           '한국(주민번호·사업자·계좌·전화) & 글로벌(카드 Luhn·IBAN·SSN·API 키) 내장 감지기 전체',
-          'Excel(.xlsx) / CSV / JSON 최대 250행 · 단일 시트 워터마크 없는 내보내기',
+          'Excel(.xlsx) / CSV / JSON 최대 250행(1시트) & PDF 3페이지 워터마크 없는 내보내기',
           '커스텀 개체/정규식 규칙 3개 무료 체험',
           '회원가입 불필요 · 외부 전송 0바이트',
         ]
@@ -33,7 +33,7 @@ export const PricingTrustTab: React.FC<Props> = ({
           'Unlimited text, prompt, SQL, and developer log scrubbing',
           'Exact 1-click re-hydration of ChatGPT / Claude / Gemini replies',
           'All built-in Global (Luhn Cards, IBAN, SSN, API Secrets) & Korean PIPA detectors',
-          'Excel (.xlsx) / CSV / JSON scrubbing & watermark-free export up to 250 rows (1 sheet)',
+          'Excel (.xlsx) / CSV / JSON up to 250 rows (1 sheet) & PDF documents up to 3 pages',
           'Up to 3 custom entity / regex rules',
           'No signup required · 0 bytes uploaded',
         ];
@@ -42,7 +42,7 @@ export const PricingTrustTab: React.FC<Props> = ({
     locale === 'ko'
       ? [
           '무료 버전의 모든 기능 포함',
-          '무제한 행 수 & 다중 시트 Excel(.xlsx) · 대용량 CSV/JSON 일괄 가명처리',
+          '무제한 행 수 & 다중 시트 Excel(.xlsx) · 대용량 CSV/JSON · 무제한 페이지 PDF 문서 가명처리',
           '다중 파일 간 동일 인물 일관 토큰 유지 (AI 분석 시 JOIN·집계 정확도 보존)',
           'AES-256-GCM 암호화 .mvault 파일 저장/불러오기 (며칠 뒤에도 결과 복원)',
           '퍼지 AI 복원 엔진 (LLM이 [ email_01 ]처럼 변형한 토큰도 자동 원복)',
@@ -52,7 +52,7 @@ export const PricingTrustTab: React.FC<Props> = ({
         ]
       : [
           'Everything in Free Forever',
-          'Unlimited rows & multi-sheet Excel (.xlsx), large CSV & JSON batch scrubbing',
+          'Unlimited rows, multi-sheet Excel (.xlsx), large CSV/JSON & unlimited-page PDF documents',
           'Consistent cross-sheet & cross-file pseudonymization (preserves SQL/Excel JOINs)',
           'AES-256-GCM encrypted .mvault export/import (resume re-hydration days later)',
           'Fuzzy LLM Re-hydration Engine (recovers [ email_01 ] / EMAIL_001 drift)',

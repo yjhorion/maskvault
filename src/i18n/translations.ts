@@ -127,7 +127,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     sampleDevLogs: 'Dev Logs + API Keys',
     sampleGlobalContract: 'Client Contract + Financial',
     tabText: 'Text & Prompt',
-    tabFiles: 'Excel / CSV / JSON',
+    tabFiles: 'Excel · CSV · JSON · PDF',
     tabVault: 'Vault & Custom Rules',
     tabPricing: 'Pricing & Zero-Trust',
 
@@ -155,8 +155,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     restoredBadge: 'Restored',
     detectorsTitle: 'Active Local Detectors',
 
-    dropzoneTitle: 'Drop Excel (.xlsx/.xls), CSV, TSV, or JSON files here',
-    dropzoneSubtitle: 'Processed 100% in browser memory. Same person/email gets the exact same token across sheets & files.',
+    dropzoneTitle: 'Drop Excel (.xlsx/.xls), CSV, JSON, or PDF documents here',
+    dropzoneSubtitle: 'Processed 100% in browser memory. Consistent tokens across sheets, files & PDF pages.',
     loadSampleCsv: 'Load Sample Customer Spreadsheet (CSV)',
     sheetsDetected: 'Sheets',
     rowsDetected: 'Rows',
@@ -238,7 +238,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     sampleDevLogs: '개발 서버 로그 + API 키',
     sampleGlobalContract: '영문 계약서 + 금융정보',
     tabText: '텍스트 · 프롬프트',
-    tabFiles: '엑셀 · CSV · JSON',
+    tabFiles: '엑셀 · CSV · JSON · PDF',
     tabVault: '볼트 · 커스텀 규칙',
     tabPricing: '요금 · 보안 검증',
 
@@ -266,8 +266,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     restoredBadge: '복원 완료',
     detectorsTitle: '활성 로컬 감지기 (체크섬 검증 내장)',
 
-    dropzoneTitle: '엑셀(.xlsx/.xls), CSV, TSV, JSON 파일을 여기에 드래그하세요',
-    dropzoneSubtitle: '서버 업로드 없이 브라우저에서 즉시 처리됩니다. 시트·파일이 달라도 같은 값은 같은 토큰으로 유지됩니다.',
+    dropzoneTitle: '엑셀(.xlsx/.xls), CSV, JSON, PDF 계약서·문서를 드래그하세요',
+    dropzoneSubtitle: '서버 업로드 없이 브라우저에서 즉시 처리됩니다. 시트·파일·PDF 페이지 간 동일한 토큰이 유지됩니다.',
     loadSampleCsv: '샘플 한국 고객 엑셀/CSV 불러오기',
     sheetsDetected: '시트',
     rowsDetected: '행',

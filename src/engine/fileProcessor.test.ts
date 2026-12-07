@@ -7,6 +7,7 @@ import {
   rehydrateDataset,
   scrubDatasetInPlace,
 } from './fileProcessor';
+import { FREE_PDF_PAGE_LIMIT, scrubPdfDocumentInPlace } from './pdfProcessor';
 import { createEmptyVault } from './vault';
 import { ParsedDataset } from '../types';
 
@@ -122,5 +123,47 @@ describe('MaskVault File Processor (Excel/CSV/JSON & Free/Pro Gates)', () => {
     expect(md).toContain('MaskVault Compliance Redaction Audit Certificate');
     expect(md).toContain('hr_export.xlsx');
     expect(md).toContain('Raw PII Contained in This Report**: NONE');
+  });
+
+  it('scrubs PDF pages consistently and enforces FREE_PDF_PAGE_LIMIT for Free vs Pro', () => {
+    const doc = {
+      id: 'pdf1',
+      fileName: 'contract.pdf',
+      fileSize: 12000,
+      sha256: 'c'.repeat(64),
+      totalPages: 5,
+      pages: [
+        { pageNumber: 1, text: 'Signed by minsu@hanbit.co.kr (010-4821-9932)' },
+        { pageNumber: 2, text: 'Repeat notice to minsu@hanbit.co.kr' },
+        { pageNumber: 3, text: 'Biz ID: 120-88-00767' },
+        { pageNumber: 4, text: 'Annex card 4532-0151-1283-0366' },
+        { pageNumber: 5, text: 'Final IBAN DE89 3704 0044 0532 0130 00' },
+      ],
+    };
+
+    const freeVault = createEmptyVault();
+    const freeRes = scrubPdfDocumentInPlace(
+      doc,
+      freeVault,
+      getDefaultEnabledDetectors(),
+      [],
+      false
+    );
+    expect(freeRes.truncatedByFreeTier).toBe(true);
+    expect(freeRes.processedPages).toBe(FREE_PDF_PAGE_LIMIT);
+    expect(freeRes.pages[0].scrubbedText).toContain('[EMAIL_001]');
+    expect(freeRes.pages[1].scrubbedText).toContain('[EMAIL_001]'); // consistent across pages!
+
+    const proRes = scrubPdfDocumentInPlace(
+      doc,
+      createEmptyVault(),
+      getDefaultEnabledDetectors(),
+      [],
+      true
+    );
+    expect(proRes.truncatedByFreeTier).toBe(false);
+    expect(proRes.processedPages).toBe(5);
+    expect(proRes.fullScrubbedText).toContain('[CARD_001]');
+    expect(proRes.fullScrubbedText).toContain('[IBAN_001]');
   });
 });

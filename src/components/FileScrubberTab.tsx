@@ -1,8 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
+  Copy,
   Download,
   FileSpreadsheet,
+  FileText,
+  Loader2,
   Lock,
   RotateCcw,
   ShieldCheck,
@@ -22,6 +26,13 @@ import {
   scrubDatasetInPlace,
   ScrubDatasetOutput,
 } from '../engine/fileProcessor';
+import {
+  FREE_PDF_PAGE_LIMIT,
+  ParsedPdfDocument,
+  parsePdfFile,
+  scrubPdfDocumentInPlace,
+  ScrubPdfOutput,
+} from '../engine/pdfProcessor';
 import { cloneVault } from '../engine/vault';
 import { Translations } from '../i18n/translations';
 import {
@@ -62,6 +73,11 @@ export const FileScrubberTab: React.FC<Props> = ({
   const rehydrateInputRef = useRef<HTMLInputElement | null>(null);
 
   const [dataset, setDataset] = useState<ParsedDataset | null>(null);
+  const [pdfDoc, setPdfDoc] = useState<ParsedPdfDocument | null>(null);
+  const [pdfScrubOutput, setPdfScrubOutput] = useState<ScrubPdfOutput | null>(null);
+  const [parsingFile, setParsingFile] = useState(false);
+  const [copiedPdf, setCopiedPdf] = useState(false);
+
   const [activeSheetIdx, setActiveSheetIdx] = useState(0);
   const [columnConfigs, setColumnConfigs] = useState<Record<string, ColumnConfig>>({});
   const [scrubOutput, setScrubOutput] = useState<ScrubDatasetOutput | null>(null);
@@ -78,14 +94,47 @@ export const FileScrubberTab: React.FC<Props> = ({
   const loadFile = async (file: File) => {
     setErrorMsg(null);
     setScrubOutput(null);
+    setPdfScrubOutput(null);
+    setParsingFile(true);
     try {
-      const parsed = await parseUploadedFile(file);
-      setDataset(parsed);
-      setActiveSheetIdx(0);
-      // Pre-suggest force_mask for obvious name columns? Keep auto by default so user has full control, just hint!
-      setColumnConfigs({});
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      if (ext === 'pdf') {
+        const parsedPdf = await parsePdfFile(file);
+        setDataset(null);
+        setPdfDoc(parsedPdf);
+        // Auto-scrub immediately for instant gratification!
+        const nextVault = cloneVault(vault);
+        const result = scrubPdfDocumentInPlace(
+          parsedPdf,
+          nextVault,
+          enabledDetectors,
+          customRules,
+          isPro
+        );
+        setVault(nextVault);
+        setPdfScrubOutput(result);
+        const outputSha256 = await sha256Hex(result.fullScrubbedText);
+        onAddAuditRecord({
+          fileName: parsedPdf.fileName,
+          fileType: 'pdf',
+          inputSha256: parsedPdf.sha256,
+          outputSha256,
+          processedRows: result.processedPages,
+          totalRows: result.totalPages,
+          countsByDetector: result.countsByDetector,
+          timestamp: new Date().toISOString(),
+        });
+      } else {
+        const parsed = await parseUploadedFile(file);
+        setPdfDoc(null);
+        setDataset(parsed);
+        setActiveSheetIdx(0);
+        setColumnConfigs({});
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to parse file.');
+    } finally {
+      setParsingFile(false);
     }
   };
 
@@ -96,13 +145,64 @@ export const FileScrubberTab: React.FC<Props> = ({
     await loadFile(file);
   };
 
-  const updateColumnConfig = (sheetName: string, colIdx: number, action: ColumnAction, header: string) => {
+  const handleRescrubPdf = async () => {
+    if (!pdfDoc) return;
+    const nextVault = cloneVault(vault);
+    const result = scrubPdfDocumentInPlace(
+      pdfDoc,
+      nextVault,
+      enabledDetectors,
+      customRules,
+      isPro
+    );
+    setVault(nextVault);
+    setPdfScrubOutput(result);
+    const outputSha256 = await sha256Hex(result.fullScrubbedText);
+    onAddAuditRecord({
+      fileName: pdfDoc.fileName,
+      fileType: 'pdf',
+      inputSha256: pdfDoc.sha256,
+      outputSha256,
+      processedRows: result.processedPages,
+      totalRows: result.totalPages,
+      countsByDetector: result.countsByDetector,
+      timestamp: new Date().toISOString(),
+    });
+  };
+
+  const handleCopyPdfText = async () => {
+    if (!pdfScrubOutput) return;
+    const hint =
+      locale === 'ko'
+        ? '\n\n[지시사항: [EMAIL_001], [KR_RRN_001] 같은 토큰은 변형하지 말고 그대로 유지해 답변해 주세요.]'
+        : '\n\n[Instruction: Keep all bracketed tokens like [EMAIL_001] intact verbatim in your reply.]';
+    await navigator.clipboard.writeText(pdfScrubOutput.fullScrubbedText + hint);
+    setCopiedPdf(true);
+    setTimeout(() => setCopiedPdf(false), 1800);
+  };
+
+  const handleDownloadPdfText = (ext: 'txt' | 'md') => {
+    if (!pdfDoc || !pdfScrubOutput) return;
+    const baseName = pdfDoc.fileName.replace(/\.[^.]+$/, '');
+    const blob = new Blob([pdfScrubOutput.fullScrubbedText], {
+      type: ext === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8',
+    });
+    downloadBlob(blob, `${baseName}_scrubbed.${ext}`);
+  };
+
+  const updateColumnConfig = (
+    sheetName: string,
+    colIdx: number,
+    action: ColumnAction,
+    header: string
+  ) => {
     const key = `${sheetName}::${colIdx}`;
     setColumnConfigs((prev) => ({
       ...prev,
       [key]: {
         action,
-        forcePrefix: prev[key]?.forcePrefix || header.replace(/[^A-Za-z0-9]/g, '_').toUpperCase() || 'NAME',
+        forcePrefix:
+          prev[key]?.forcePrefix || header.replace(/[^A-Za-z0-9]/g, '_').toUpperCase() || 'NAME',
       },
     }));
   };
@@ -183,7 +283,11 @@ export const FileScrubberTab: React.FC<Props> = ({
         className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-8 text-center transition hover:border-emerald-400 hover:bg-emerald-50/20"
       >
         <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-emerald-400 shadow-sm">
-          <FileSpreadsheet className="h-6 w-6" />
+          {parsingFile ? (
+            <Loader2 className="h-6 w-6 animate-spin" />
+          ) : (
+            <FileSpreadsheet className="h-6 w-6" />
+          )}
         </div>
         <h2 className="text-base font-bold text-slate-900">{t.dropzoneTitle}</h2>
         <p className="mt-1 max-w-xl text-xs text-slate-500">{t.dropzoneSubtitle}</p>
@@ -191,16 +295,20 @@ export const FileScrubberTab: React.FC<Props> = ({
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
+            disabled={parsingFile}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5" />
-            {locale === 'ko' ? '파일 선택 (.xlsx, .csv, .json)' : 'Choose File (.xlsx, .csv, .json)'}
+            {locale === 'ko'
+              ? '파일 선택 (.xlsx, .csv, .json, .pdf)'
+              : 'Choose File (.xlsx, .csv, .json, .pdf)'}
           </button>
           <button
             type="button"
+            disabled={parsingFile}
             onClick={() => void handleLoadSampleCsv()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" />
             {t.loadSampleCsv}
@@ -208,7 +316,7 @@ export const FileScrubberTab: React.FC<Props> = ({
           <input
             ref={fileInputRef}
             type="file"
-            accept=".xlsx,.xls,.csv,.tsv,.json"
+            accept=".xlsx,.xls,.csv,.tsv,.json,.pdf"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -218,12 +326,126 @@ export const FileScrubberTab: React.FC<Props> = ({
           />
         </div>
 
-        {errorMsg && (
-          <p className="mt-3 text-xs font-medium text-rose-600">{errorMsg}</p>
-        )}
+        {errorMsg && <p className="mt-3 text-xs font-medium text-rose-600">{errorMsg}</p>}
       </div>
 
-      {/* Loaded Dataset Workspace */}
+      {/* Loaded PDF Workspace */}
+      {pdfDoc && pdfScrubOutput && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-rose-500" />
+                  <span className="font-mono text-sm font-bold text-slate-900">
+                    {pdfDoc.fileName}
+                  </span>
+                  <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700 uppercase">
+                    PDF · {pdfDoc.totalPages} {locale === 'ko' ? '페이지' : 'pages'}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {locale === 'ko'
+                    ? `로컬 텍스트 추출 및 가명처리 완료 (${pdfScrubOutput.processedPages}/${pdfDoc.totalPages} 페이지) · SHA-256: `
+                    : `Local PDF text extracted & scrubbed (${pdfScrubOutput.processedPages}/${pdfDoc.totalPages} pages) · SHA-256: `}
+                  <code className="text-[11px]">{pdfDoc.sha256.slice(0, 16)}…</code>
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleRescrubPdf()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                  {locale === 'ko' ? '재스캔' : 'Re-scrub'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyPdfText()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  {copiedPdf ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedPdf
+                    ? t.copied
+                    : locale === 'ko'
+                      ? '안전 PDF 텍스트 복사 (+AI 지시문)'
+                      : 'Copy Safe PDF Text (+AI Hint)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPdfText('txt')}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                >
+                  <Download className="h-3.5 w-3.5 text-sky-600" />
+                  .txt
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPdfText('md')}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                >
+                  <Download className="h-3.5 w-3.5 text-violet-600" />
+                  .md
+                </button>
+              </div>
+            </div>
+
+            {!isPro && pdfScrubOutput.truncatedByFreeTier && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                  <span>
+                    {locale === 'ko'
+                      ? `무료 버전은 PDF 최대 ${FREE_PDF_PAGE_LIMIT}페이지까지 추출·가명처리됩니다. 전체 ${pdfDoc.totalPages}페이지 처리는 Pro 평생 라이선스($19)로 해제하세요.`
+                      : `Free tier processes up to ${FREE_PDF_PAGE_LIMIT} PDF pages. Unlock Pro Lifetime ($19) to scrub all ${pdfDoc.totalPages} pages locally.`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenUpgrade}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-3 py-1 font-semibold text-white hover:bg-amber-700"
+                >
+                  <Lock className="h-3 w-3" />
+                  {t.upgradeCta}
+                </button>
+              </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
+              {Object.entries(pdfScrubOutput.countsByDetector).length === 0 ? (
+                <span className="text-slate-500">{t.noPiiFound}</span>
+              ) : (
+                Object.entries(pdfScrubOutput.countsByDetector).map(([det, count]) => (
+                  <span
+                    key={det}
+                    className="rounded-md bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-900"
+                  >
+                    {DETECTOR_MAP[det as DetectorId]?.tokenPrefix ?? det}: {count}
+                  </span>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-xs">
+            <h3 className="mb-2 text-xs font-bold tracking-wide text-slate-700 uppercase">
+              {locale === 'ko'
+                ? '가명처리된 안전 PDF 텍스트 (복사 후 ChatGPT·Claude에 붙여넣고, 답변은 "텍스트·프롬프트" 탭에서 1클릭 복원)'
+                : 'Scrubbed Safe PDF Text (Paste into ChatGPT/Claude, then restore AI reply in the "Text & Prompt" tab)'}
+            </h3>
+            <textarea
+              readOnly
+              value={pdfScrubOutput.fullScrubbedText}
+              rows={14}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 font-mono text-xs leading-relaxed text-slate-800 focus:outline-none"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Loaded Spreadsheet / JSON Dataset Workspace */}
       {dataset && activeSheet && (
         <div className="space-y-4">
           {/* File Meta & Free Tier Notice */}
@@ -449,7 +671,9 @@ export const FileScrubberTab: React.FC<Props> = ({
                             <td
                               key={cIdx}
                               className={`max-w-[260px] truncate px-3 py-1.5 ${
-                                hasToken ? 'bg-emerald-50/70 font-semibold text-emerald-800' : 'text-slate-700'
+                                hasToken
+                                  ? 'bg-emerald-50/70 font-semibold text-emerald-800'
+                                  : 'text-slate-700'
                               }`}
                               title={cell}
                             >
