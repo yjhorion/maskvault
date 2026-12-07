@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — MaskVault</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Inter", "Segoe UI", sans-serif;
+        max-width: 760px;
+        margin: 48px auto;
+        padding: 0 20px 64px;
+        line-height: 1.7;
+        color: #0f172a;
+        background: #f8fafc;
+      }
+      h1 { font-size: 28px; margin-bottom: 4px; }
+      h2 { font-size: 18px; margin-top: 28px; color: #0f172a; }
+      .badge {
+        display: inline-block;
+        background: #d1fae5;
+        color: #065f46;
+        font-weight: 700;
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        margin-bottom: 16px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 24px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      }
+      code {
+        background: #f1f5f9;
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-size: 13px;
+      }
+      a { color: #059669; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="badge">0 Bytes Uploaded · 100% Local Processing</div>
+      <h1>MaskVault Privacy Policy</h1>
+      <p><strong>Effective Date:</strong> December 7, 2026 · <strong>Applies to:</strong> MaskVault Web App &amp; MaskVault Chrome Extension</p>
+
+      <h2>1. Core Privacy Principle — Zero Data Collection</h2>
+      <p>
+        MaskVault processes all text, prompts, spreadsheets (Excel/CSV/JSON), and PDF documents
+        <strong>100% locally inside your browser</strong>. Your sensitive content, PII, secrets,
+        and pseudonym mapping vault are <strong>never transmitted to our servers or any third party</strong>.
+      </p>
+
+      <h2>2. Local Storage Only</h2>
+      <ul>
+        <li>The MaskVault Chrome Extension stores your active token mapping vault, custom rules, language preference, and optional license activation state exclusively in your local browser storage (<code>chrome.storage.local</code>).</li>
+        <li>You can permanently wipe your local vault at any time using the "Reset Vault" button.</li>
+      </ul>
+
+      <h2>3. Optional Network Request (Pro License Key Activation Only)</h2>
+      <p>
+        MaskVault contains zero analytics, zero telemetry, zero ads, and zero third-party tracking scripts.
+        The <strong>only</strong> outbound network request occurs when you explicitly enter a paid Pro License Key and click
+        <em>Activate</em>, which sends only the license key and public Organization ID to Polar.sh's official Customer Portal API
+        (<code>https://api.polar.sh/v1/customer-portal/license-keys/activate</code> or <code>/validate</code>) to verify your purchase.
+      </p>
+
+      <h2>4. Permissions Used by the Chrome Extension</h2>
+      <ul>
+        <li><code>storage</code>: Saves your local token vault and settings exclusively on your device.</li>
+        <li><code>contextMenus</code>: Provides the right-click "Scrub &amp; Copy Selected Text" shortcut.</li>
+        <li><code>host_permissions (https://api.polar.sh/*)</code>: Used solely when you manually activate a Pro license key.</li>
+        <li>Content scripts run only on <code>chatgpt.com</code>, <code>chat.openai.com</code>, <code>claude.ai</code>, and <code>gemini.google.com</code> to scrub prompt inputs and restore AI replies locally.</li>
+      </ul>
+
+      <h2>5. Contact</h2>
+      <p>
+        Questions or security inquiries: please open an issue at
+        <a href="https://github.com/yjhorion/maskvault/issues" target="_blank" rel="noopener">github.com/yjhorion/maskvault</a>.
+      </p>
+      <p><a href="./">← Back to MaskVault</a></p>
+    </div>
+  </body>
+</html>
