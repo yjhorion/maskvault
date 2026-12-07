@@ -1,6 +1,10 @@
 # MaskVault — 100% Offline Reversible PII & Secrets Scrubber for AI
 
-Scrub **Excel (`.xlsx`), CSV, JSON, SQL, logs, and prompts** locally in your browser before pasting into ChatGPT, Claude, or Gemini — and restore original values in **1 click**.
+![MaskVault Banner](./public/og-image.jpg)
+
+**[Launch Live Web App → https://yjhorion.github.io/maskvault/](https://yjhorion.github.io/maskvault/)**
+
+Scrub **Excel (`.xlsx`), CSV, JSON, PDF contracts/resumes, SQL, logs, and prompts** locally in your browser before pasting into ChatGPT, Claude, or Gemini — and restore original values in **1 click**.
 
 **Zero server uploads. Zero third-party fonts. Zero analytics trackers.** Verifiable with DevTools Network tab + Offline Mode.
 
