@@ -56,6 +56,7 @@ export const LicenseModal: React.FC<Props> = ({
               POLAR_NOT_CONFIGURED:
                 '결제 스토어(Polar.sh)가 아직 연결 중입니다. 곧 공식 스토어 링크가 오픈됩니다.',
               INVALID_KEY: '유효하지 않은 라이선스 키입니다. 오타를 확인해 주세요.',
+              ACTIVATION_LIMIT_REACHED: '기기 활성화 한도(5대)에 도달했습니다. Polar 고객 포털에서 기존 기기를 해제해 주세요.',
               NETWORK_ERROR: '네트워크 오류: 인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
             }
           : {
@@ -63,6 +64,7 @@ export const LicenseModal: React.FC<Props> = ({
               POLAR_NOT_CONFIGURED:
                 'Polar.sh store Organization ID is not configured yet in this build.',
               INVALID_KEY: 'Invalid license key. Please double-check your key.',
+              ACTIVATION_LIMIT_REACHED: 'Activation limit (5 devices) reached. Manage activations in your Polar customer portal.',
               NETWORK_ERROR: 'Network error while validating with Polar.sh. Please retry.',
             };
       setMessage({

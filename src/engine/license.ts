@@ -47,9 +47,9 @@ export interface ValidationOutcome {
 }
 
 /**
- * Validate a Polar.sh License Key directly from the browser using Polar's
- * CORS-enabled, unauthenticated Customer Portal endpoint.
- * Zero backend required; zero network calls unless user explicitly clicks Activate.
+ * Activate & validate a Polar.sh License Key directly from the browser using Polar's
+ * CORS-enabled, unauthenticated Customer Portal endpoints.
+ * Supports both activation-limited keys (activate -> activation_id) and unlimited keys (validate).
  */
 export async function validatePolarLicenseKey(licenseKey: string): Promise<ValidationOutcome> {
   const trimmedKey = licenseKey.trim();
@@ -66,12 +66,52 @@ export async function validatePolarLicenseKey(licenseKey: string): Promise<Valid
     };
   }
 
-  const endpoint = isSandbox
-    ? 'https://sandbox-api.polar.sh/v1/customer-portal/license-keys/validate'
-    : 'https://api.polar.sh/v1/customer-portal/license-keys/validate';
+  const base = isSandbox
+    ? 'https://sandbox-api.polar.sh/v1/customer-portal/license-keys'
+    : 'https://api.polar.sh/v1/customer-portal/license-keys';
 
   try {
-    const response = await fetch(endpoint, {
+    // Step 1: Attempt activation (required when activation limit is set on Polar product)
+    const activateResp = await fetch(`${base}/activate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        key: trimmedKey,
+        organization_id: orgId,
+        label: `MaskVault Browser (${navigator.platform || 'Web'})`,
+      }),
+    });
+
+    if (activateResp.ok) {
+      const actData = (await activateResp.json()) as {
+        id?: string;
+        license_key?: { status?: string; customer?: { email?: string } };
+      };
+      const status = actData.license_key?.status ?? 'granted';
+      if (status === 'granted') {
+        const next: LicenseState = {
+          isPro: true,
+          key: trimmedKey,
+          validatedAt: new Date().toISOString(),
+          customerEmail: actData.license_key?.customer?.email,
+          status: actData.id ? `granted:${actData.id}` : 'granted',
+        };
+        saveStoredLicense(next);
+        return { ok: true, state: next };
+      }
+      return { ok: false, state: { isPro: false }, error: `STATUS_${status}` };
+    }
+
+    // If activation limit is reached (403) or key not found (404), surface clear error
+    if (activateResp.status === 404) {
+      return { ok: false, state: { isPro: false }, error: 'INVALID_KEY' };
+    }
+    if (activateResp.status === 403) {
+      return { ok: false, state: { isPro: false }, error: 'ACTIVATION_LIMIT_REACHED' };
+    }
+
+    // Step 2: Fallback to plain validate (for keys with no activation limit)
+    const validateResp = await fetch(`${base}/validate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -80,15 +120,15 @@ export async function validatePolarLicenseKey(licenseKey: string): Promise<Valid
       }),
     });
 
-    if (!response.ok) {
+    if (!validateResp.ok) {
       return {
         ok: false,
         state: { isPro: false },
-        error: response.status === 404 ? 'INVALID_KEY' : `HTTP_${response.status}`,
+        error: validateResp.status === 404 ? 'INVALID_KEY' : `HTTP_${validateResp.status}`,
       };
     }
 
-    const data = (await response.json()) as {
+    const data = (await validateResp.json()) as {
       status?: string;
       customer?: { email?: string };
     };
