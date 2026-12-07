@@ -76,7 +76,7 @@ export const DETECTOR_CATALOG: DetectorMeta[] = [
   {
     id: 'KR_PHONE',
     group: 'contact',
-    tokenPrefix: 'PHONE',
+    tokenPrefix: 'KR_PHONE',
     labelEn: 'Korean Phone Numbers',
     labelKo: '한국 전화·휴대폰 번호',
     defaultEnabled: true,
@@ -273,17 +273,15 @@ const BUILTIN_PATTERNS: PatternSpec[] = [
     regex: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp):\/\/[^\s'"<>]+:[^\s'"<>@]+@[^\s'"<>]+/gi,
   },
 
-  // Credit Cards (13-19 digits with optional spaces or hyphens, validated via Luhn)
+  // Credit Cards (13-19 digits with optional single spaces or hyphens, never consuming trailing space)
   {
     id: 'CREDIT_CARD',
-    regex: /(?<![0-9A-Za-z])(?:\d[ -]?){13,19}(?![0-9A-Za-z])/g,
+    regex: /(?<![0-9A-Za-z])\d(?:[ -]?\d){12,18}(?![0-9A-Za-z])/g,
     validate: (m) => {
-      const trimmed = m.trim();
-      // Must look like card groupings or continuous 13-19 digits
-      if (!/^\d{4}([ -]\d{4}){2,3}([ -]\d{1,3})?$|^\d{4}[ -]\d{6}[ -]\d{5}$|^\d{13,19}$/.test(trimmed)) {
+      if (!/^\d{4}([ -]\d{4}){2,3}([ -]\d{1,3})?$|^\d{4}[ -]\d{6}[ -]\d{5}$|^\d{13,19}$/.test(m)) {
         return false;
       }
-      return isValidLuhn(trimmed);
+      return isValidLuhn(m);
     },
   },
 

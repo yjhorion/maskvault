@@ -146,7 +146,10 @@ export const App: React.FC = () => {
               onClick={() => loadSample(SAMPLE_KR_CRM_TEXT)}
               className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-900"
             >
-              🇰🇷 {t.sampleKrCrm}
+              <span className="mr-1 rounded bg-slate-200 px-1 py-0.5 font-mono text-[10px] font-bold text-slate-700">
+                KR
+              </span>
+              {t.sampleKrCrm}
             </button>
             <button
               type="button"

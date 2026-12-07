@@ -97,6 +97,7 @@ export const LicenseModal: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label={t.closeBtn}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />

@@ -47,7 +47,7 @@ describe('MaskVault Deterministic Vault & Fuzzy Re-hydration', () => {
 
     const scrubbed = scrubTextInPlace(input, vault, detectors);
     expect(scrubbed.scrubbed).toContain('[EMAIL_001]');
-    expect(scrubbed.scrubbed).toContain('[PHONE_001]');
+    expect(scrubbed.scrubbed).toContain('[KR_PHONE_001]');
     expect(scrubbed.scrubbed).toContain('[SECRET_001]');
     expect(scrubbed.scrubbed).not.toContain('minsu.kim@hanbit.co.kr');
     // Same email gets the same token twice
@@ -60,7 +60,7 @@ describe('MaskVault Deterministic Vault & Fuzzy Re-hydration', () => {
     expect(exact.fuzzyCount).toBe(0);
 
     // Fuzzy restore for LLM-mangled tokens
-    const mangledAiReply = 'Reply to [ email_01 ] and call PHONE_001 regarding [secret-1].';
+    const mangledAiReply = 'Reply to [ email_01 ] and call KR_PHONE_001 regarding [secret-1].';
     const fuzzy = rehydrateText(mangledAiReply, vault, true);
     expect(fuzzy.restored).toBe(
       `Reply to minsu.kim@hanbit.co.kr and call 010-4821-9932 regarding ${fakeKey}.`
@@ -82,6 +82,12 @@ describe('MaskVault Deterministic Vault & Fuzzy Re-hydration', () => {
       },
     ]);
     expect(res.scrubbed).toBe('[CODENAME_001] signed with Acme Corp.');
+  });
+
+  it('preserves trailing whitespace after credit card matches', () => {
+    const vault = createEmptyVault();
+    const res = scrubTextInPlace('카드 4532-0151-1283-0366 승인 완료', vault, getDefaultEnabledDetectors());
+    expect(res.scrubbed).toBe('카드 [CARD_001] 승인 완료');
   });
 });
 
